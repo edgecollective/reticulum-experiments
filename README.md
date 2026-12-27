@@ -63,7 +63,7 @@ flowchart LR
 - Automatic discovery (`AutoInterface`) is enabled on both machines, but they do
   not find each other yet. The laptop's firewall is the likely cause.
 - Versions tested: rns 1.2.4 and LXMF 0.9.7 (laptop), rns 1.2.2 and LXMF 0.9.6 (Pi).
-  Use 1.2.4 for now: see [INSTALL.md](INSTALL.md) for a problem we hit with 1.6.2.
+  Use 1.2.4 for now: see [INSTALL.md](INSTALL.md) for why it can't talk to 1.6.2.
 
 ### What happens in a file transfer
 
@@ -100,6 +100,7 @@ On each computer, with Python 3 and [pipx](https://pipx.pypa.io/):
 
     pipx install rns==1.2.4  # Reticulum, plus rnsd, rncp, rnstatus, rnodeconf
     pipx install nomadnet==1.0.3  # optional: terminal messaging app, includes LXMF
+    pipx runpip nomadnet install rns==1.2.4 lxmf==0.9.7    # keep the versions matched
 
 Run `rnsd` once to create `~/.reticulum/config`. Then add a link under
 `[interfaces]`. On the first computer:
@@ -183,7 +184,7 @@ confirmed delivery. It needs the `lxmf` package, which NomadNet's environment ha
 
 | Phone | App | Notes |
 |---|---|---|
-| Android | [Sideband](https://github.com/markqvist/Sideband/releases/latest) | By Reticulum's author. Install the `.apk` from the release page |
+| Android | [Sideband 2.3.1](https://github.com/markqvist/Sideband/releases/tag/2.3.1) | By Reticulum's author. Install the `.apk`. Newer versions probably can't reach rns 1.2.4 |
 | Android | [Columba](https://github.com/torlando-tech/columba) | Early access on [Google Play](https://play.google.com/store/apps/details?id=network.columba.app) |
 | iPhone | [Retichat](https://apps.apple.com/us/app/retichat/id6762225314) | On the App Store, needs iOS 17.6. Mixed reviews |
 | iPhone | [Ratspeak](https://testflight.apple.com/join/AzzW4Jg6) | TestFlight beta |

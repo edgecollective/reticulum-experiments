@@ -21,7 +21,12 @@ FROM=$("$BIN/rncp" --config "$D/a" -p | sed -n 's/^Identity.*<\(.*\)>/\1/p')
 TO=$("$BIN/rncp" --config "$D/b" -p | sed -n 's/^Listening on.*<\(.*\)>/\1/p')
 "$BIN/rncp" --config "$D/b" -l -v -b 0 -a "$FROM" -s "$D/in" >"$D/in.log" 2>&1 & PIDS+=($!); sleep 3
 echo "hello from the self-test" > "$D/hello.txt"
-"$BIN/rncp" --config "$D/a" -S -w 15 "$D/hello.txt" "$TO" >"$D/out.log" 2>&1
+# From 1.6.1, a new address must first compute a stamp, which can take a minute or more.
+END=$((SECONDS + 120))
+until "$BIN/rncp" --config "$D/a" -S -w 12 "$D/hello.txt" "$TO" >"$D/out.log" 2>&1; do
+  [ $SECONDS -lt $END ] || break
+  sleep 1
+done
 sleep 1
 if cmp -s "$D/hello.txt" "$D/in/hello.txt"; then echo "PASS: $("$BIN/rnsd" --version) sent and received a file"
 else echo "FAIL: $("$BIN/rnsd" --version)"; tail -n 5 "$D/out.log" "$D/in.log"; exit 1; fi

@@ -99,10 +99,10 @@ def ignore_direct():
     """Drop packets that no repeater has forwarded, to rehearse being out of range."""
     inbound = RNS.Transport.inbound
 
-    def filtered(raw, interface=None):
+    def filtered(raw, interface=None, *args, **kwargs):
         if type(interface).__name__ == "RNodeInterface" and len(raw) > 2 and raw[1] == 0:
             return
-        return inbound(raw, interface)
+        return inbound(raw, interface, *args, **kwargs)
 
     RNS.Transport.inbound = staticmethod(filtered)
 

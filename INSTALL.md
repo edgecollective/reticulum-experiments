@@ -35,24 +35,34 @@ For a permanent install, radio flashing and the experiments themselves, see
     python3 -m venv .venv
     .venv/bin/pip install rns==1.2.4 lxmf==0.9.7
 
-This takes about 50 MB. **Use this version for now.** In our tests on 2026-12-26,
-file transfer with rns 1.6.2 couldn't find a route when either end had
-`enable_transport = No`, the usual setting. It worked with `Yes` on both. Version
-1.2.4 worked with `No` in the same setup, so the cause is the version, not the
-one-folder install. Those tests ran two instances on one computer; we haven't tried
-1.6.2 between two computers.
+This takes about 50 MB.
 
-**Don't mix 1.6.2 with older versions.** Its
-[changelog](https://github.com/markqvist/Reticulum/blob/master/Changelog.md) says it
-now drops announcements and route requests that lack a new proof-of-work "stamp",
-which older versions don't send. Our mixed 1.2.4 and 1.6.2 tests failed too.
+**Use the same version as the people you want to reach. Ours is 1.2.4.** From 1.6.2,
+Reticulum refuses traffic that lacks a proof-of-work "stamp", which versions before
+1.6 don't send ([changelog](https://github.com/markqvist/Reticulum/blob/master/Changelog.md)).
+The failure is silent: routes aren't found, or links time out. File transfers in our
+tests on 2026-12-26, between two instances on one computer:
+
+| Versions | Result |
+|---|---|
+| 1.2.4 with 1.2.4, 1.2.9 with 1.2.9, 1.5.7 with 1.5.7 | Works |
+| 1.2.4 with 1.5.7, or with 1.6.1, either direction | Works |
+| 1.6.2 with 1.6.2 | Works, once the stamp is ready |
+| 1.2.4 with 1.6.2, either direction | Fails |
+| 1.5.7 sending to 1.6.2 | Fails |
+
+- From 1.6.1, each new address computes its stamp once before it can be reached. It
+  took 27 seconds on our laptop and will take longer on a small computer.
+- **Don't use `rnsh` (remote shell) with 1.2.4.** Version 1.3.9 fixed a critical
+  security flaw in it. Nothing in this project uses it.
 
 ## 3. Prove it works
 
     scripts/selftest.sh
 
 This runs two temporary instances on this computer, sends a file between them and
-cleans up. It takes about 15 seconds and should print `PASS`. It uses no radio,
+cleans up. It takes about 15 seconds and should print `PASS`. With
+version 1.6.1 or newer it can take two minutes, while it computes a stamp. It uses no radio,
 and no network beyond this computer.
 
 ## 4. Configure
