@@ -1,0 +1,3 @@
+Reticulum file transfer test payload
+Origin: laptop
+If you can read this on the other machine, it worked.
