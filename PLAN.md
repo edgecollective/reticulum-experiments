@@ -30,7 +30,9 @@ only the Reticulum interface underneath changes.
 | 8 | LXMF messages, phone and laptop | no | yes | waiting on phone app |
 | 9 | LXMF messages over LoRa | no | no | **done** at close range: both directions |
 | 10 | LoRa range test: move one end away, vary SF and power | no | no | to do |
-| 11 | LoRa through a repeater, ends out of direct range | no | no | to do, see below |
+| 11 | LoRa through a RAK4631 repeater, on the desk | no | no | **done**: 6 of 6 pings at 2 hops, direct packets ignored |
+| 12 | LoRa through the repeater, ends out of direct range | no | no | planned for 2026-12-27, steps on the project page |
+| 13 | Second repeater, 3 hops | no | no | to do |
 
 For each run, record: link, file size, elapsed time, checksum match, and
 (for LoRa) frequency, bandwidth, SF, CR, TX power, distance.
@@ -54,7 +56,11 @@ Reticulum running behind it: either a small computer with
 [microReticulum firmware](https://github.com/attermann/microReticulum_Firmware)
 in transport mode.
 
-- RAK4631: first choice. It has a prebuilt release and suits battery or solar.
+- RAK4631: in use, running microReticulum 1.86 in transport mode. Restart it once
+  after setup: on its first start it could not save routes.
+- To do: solder a screen to the RAK4631 (128x64 SSD1306, I2C address 0x3C).
+- To do: add a RAK15001 flash module before leaving it unattended. It has only
+  28 KB of storage, and others report failures after a few days without the module.
 - Spare Heltec: usable if it is a v3 or v4, with higher power draw.
 - Heltec T096: not listed by the official RNode firmware or microReticulum.
 

@@ -7,6 +7,11 @@ Reticulum is an encrypted networking stack that runs over many kinds of link.
 The programs on top (`rncp` for files, LXMF for messages) work the same way
 whichever link is underneath.
 
+- **[Project page](https://edgecollective.io/reticulum-experiments/)**: results, full
+  setup steps, radio firmware, and the repeater field test.
+- **[INSTALL.md](INSTALL.md)**: install in one folder, how it interacts with your
+  system, and how to uninstall. **AI agents: start here.**
+
 ## Results so far
 
 | Date | Experiment | Link | Result |
@@ -18,10 +23,13 @@ whichever link is underneath.
 | 2026-12-26 | Send the same file, Pi → laptop | **LoRa only** | Worked, 6.2 s, checksums match |
 | 2026-12-26 | Send a message, laptop → Pi | **LoRa only** | Delivered in 2.9 s, signature valid |
 | 2026-12-26 | Send a message, Pi → laptop | **LoRa only** | Delivered in 3.4 s, signature valid |
+| 2026-12-26 | 6 pings, laptop → Pi and back | **LoRa only**, direct | 6 of 6, 1 hop, about 0.9 s |
+| 2026-12-26 | 6 pings, laptop → Pi and back | **LoRa, through a RAK4631 repeater** | 6 of 6, 2 hops, usually about 3 s |
 
 These are single runs, so treat the times as rough. For the LoRa runs, every
 other Reticulum link was disabled on both machines. The radios were close
-together, so range has not been tested.
+together, so range has not been tested. For the repeater run, the laptop ignored
+everything it heard directly from the Pi.
 See [PLAN.md](PLAN.md) for what comes next.
 
 ## Current setup
@@ -55,7 +63,7 @@ flowchart LR
 - Automatic discovery (`AutoInterface`) is enabled on both machines, but they do
   not find each other yet. The laptop's firewall is the likely cause.
 - Versions tested: rns 1.2.4 and LXMF 0.9.7 (laptop), rns 1.2.2 and LXMF 0.9.6 (Pi).
-  Newer releases are available.
+  Use 1.2.4 for now: see [INSTALL.md](INSTALL.md) for a problem we hit with 1.6.2.
 
 ### What happens in a file transfer
 
@@ -90,8 +98,8 @@ Solid lines work today. Dotted lines are planned.
 
 On each computer, with Python 3 and [pipx](https://pipx.pypa.io/):
 
-    pipx install rns         # Reticulum, plus rnsd, rncp, rnstatus, rnodeconf
-    pipx install nomadnet    # optional: terminal messaging app, includes LXMF
+    pipx install rns==1.2.4  # Reticulum, plus rnsd, rncp, rnstatus, rnodeconf
+    pipx install nomadnet==1.0.3  # optional: terminal messaging app, includes LXMF
 
 Run `rnsd` once to create `~/.reticulum/config`. Then add a link under
 `[interfaces]`. On the first computer:
@@ -156,7 +164,7 @@ with "RNode did not respond". Press RST, then set it up without reflashing:
 ### Send a file
 
     rncp -p                                          # sender: note "Identity"
-    rncp -l -a <sender identity> -s <save folder>    # receiver: note "Listening on"
+    rncp -l -v -a <sender identity> -s <save folder> # receiver: note "Listening on"
     rncp payloads/hello.txt <receiver address>       # sender
 
 Compare `sha256sum` on both ends. When piping `rncp` output, set

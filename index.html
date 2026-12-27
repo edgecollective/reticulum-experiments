@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reticulum experiments: files and messages without the internet</title>
+<meta name="description" content="Step-by-step Reticulum setup for a Raspberry Pi, laptop or PC, LoRa RNode firmware, results so far, and a repeater field test.">
+<style>
+:root{
+  --bg:#fbfaf6; --panel:#ffffff; --ink:#1d2621; --muted:#5b675f; --line:#dcdfd6;
+  --accent:#1c6b4a; --accent-soft:#e3f0e8; --radio:#b4501e; --radio-soft:#fbeadf;
+  --code:#f1f1ea; --shadow:0 1px 2px rgba(20,40,30,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141a17; --panel:#1b231f; --ink:#e6ebe6; --muted:#9eaba2; --line:#313c36;
+  --accent:#74c79d; --accent-soft:#20362b; --radio:#f0a077; --radio-soft:#3a271c;
+  --code:#222b26; --shadow:none;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-underline-offset:.15em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 1.25rem}
+header{padding:3.5rem 0 2rem}
+h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 1rem;max-width:18ch}
+.lede{font-size:1.2rem;color:var(--muted);max-width:60ch;margin:0}
+h2{font-size:1.75rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 .75rem}
+h3{font-size:1.2rem;margin:2rem 0 .5rem}
+h4{font-size:1rem;margin:1.4rem 0 .3rem}
+p,ul,ol{margin:.6rem 0 1rem} li{margin:.3rem 0}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:3rem;align-items:start}
+nav{position:sticky;top:1.5rem;font-size:.95rem}
+nav ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+nav li{margin:0}
+nav a{display:block;padding:.3rem 0 .3rem .9rem;color:var(--muted);text-decoration:none}
+nav a:hover,nav a:focus-visible{color:var(--accent)}
+main{min-width:0}
+main section{padding:0 0 3rem;margin:0 0 3rem;border-bottom:1px solid var(--line);max-width:780px}
+main section:last-child{border:0}
+@media (max-width:600px){figure{padding:.75rem .4rem!important}figcaption{padding:0 .5rem}svg text{font-size:17px!important}svg .s{font-size:15px!important}}
+figure{margin:1.25rem 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:var(--shadow);overflow-x:auto}
+figure svg{display:block;width:100%;min-width:400px;height:auto}
+figcaption{color:var(--muted);font-size:.92rem;margin-top:.6rem}
+svg text{font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink)}
+svg .t{font-weight:600} svg .s{fill:var(--muted);font-size:12.5px}
+svg .box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .rep{fill:var(--radio-soft);stroke:var(--radio);stroke-width:1.5}
+svg .wire{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .wifi{stroke:var(--accent);stroke-width:2;fill:none}
+svg .radio{stroke:var(--radio);stroke-width:2;stroke-dasharray:3 5;stroke-linecap:round;fill:none}
+svg .cut{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:7 6;fill:none;opacity:.6}
+svg .lr{fill:var(--radio)} svg .lw{fill:var(--accent)}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;padding:.55rem .75rem .55rem 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.88rem}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+code{background:var(--code);border-radius:4px;padding:.1em .35em;font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.cmd{display:flex;gap:.5rem;align-items:flex-start;margin:.75rem 0 1.1rem}
+.cmd pre{flex:1;min-width:0}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:.85rem 1rem;overflow-x:auto;line-height:1.5}
+pre code{background:none;padding:0;font-size:.86rem;overflow-wrap:normal}
+.cmd button{flex:none;margin-top:.5rem;min-width:4.3rem;font:600 .78rem system-ui,sans-serif;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.25rem .55rem;cursor:pointer}
+.cmd button:hover{color:var(--accent);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{background:var(--accent-soft);border-radius:8px;padding:.8rem 1rem;margin:1.1rem 0}
+.warn{background:var(--radio-soft)}
+.note p{margin:.3rem 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 1rem 2.75rem;margin:0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.05rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.92rem;display:grid;place-items:center}
+.todo{list-style:none;padding:0}
+.todo label{display:flex;gap:.65rem;align-items:flex-start}
+.todo input{margin-top:.42rem;accent-color:var(--accent)}
+footer{color:var(--muted);font-size:.92rem;padding:0 0 3rem}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:1.5rem}
+  nav{position:static} nav ol{border:0;display:flex;flex-wrap:wrap;gap:.2rem 1rem} nav a{padding:.2rem 0}
+  header{padding-top:2.25rem}
+}
+@media print{nav,.cmd button{display:none}.layout{display:block}pre{white-space:pre-wrap}figure{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Files and messages without the internet</h1>
+  <p class="lede">We're using <a href="https://reticulum.network/">Reticulum</a>, an encrypted networking system, to connect a laptop and a Raspberry Pi over WiFi and LoRa radio. This page has our results, full setup steps, and the plan for testing a repeater outdoors.</p>
+</header>
+
+<div class="layout">
+<nav aria-label="On this page"><ol>
+  <li><a href="#results">Results so far</a></li>
+  <li><a href="#setup">Our setup</a></li>
+  <li><a href="#install">1. Install Reticulum</a></li>
+  <li><a href="#remove">Removing it</a></li>
+  <li><a href="#firmware">2. Flash the radios</a></li>
+  <li><a href="#connect">3. Connect the computers</a></li>
+  <li><a href="#check">4. Check that it works</a></li>
+  <li><a href="#field">Repeater field test</a></li>
+  <li><a href="#hops">Adding more hops</a></li>
+  <li><a href="#distance">Distance and speed</a></li>
+  <li><a href="#phone">Phone messaging</a></li>
+  <li><a href="#todo">To do</a></li>
+  <li><a href="#links">Software links</a></li>
+</ol></nav>
+
+<main>
+
+<section id="results">
+  <h2>Results so far</h2>
+  <p>On 26 December 2026 we sent the same small text file and short messages over WiFi, then over LoRa alone. We then sent pings through a LoRa repeater.</p>
+  <div class="table"><table>
+    <thead><tr><th>Test</th><th>Link</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>106-byte file, laptop to Pi</td><td>WiFi</td><td>1.0 s, checksums match</td></tr>
+      <tr><td>Message, each way</td><td>WiFi</td><td>0.1 s and 0.9 s, signatures valid</td></tr>
+      <tr><td>Same file, each way</td><td>LoRa only</td><td>5.3 s and 6.2 s, checksums match</td></tr>
+      <tr><td>Message, each way</td><td>LoRa only</td><td>2.9 s and 3.4 s, signatures valid</td></tr>
+      <tr><td>6 pings, laptop to Pi and back</td><td>LoRa, direct</td><td>6 of 6 confirmed at 1 hop, about 0.9 s</td></tr>
+      <tr><td>6 pings, laptop to Pi and back</td><td>LoRa, through the repeater</td><td>6 of 6 confirmed at 2 hops, usually about 3 s</td></tr>
+    </tbody>
+  </table></div>
+  <p>For the repeater run, all three radios sat on one desk and the laptop was told to ignore anything it heard straight from the Pi. That shows the repeater forwards traffic. <strong>We haven't tested range yet</strong>, and these are single runs, so treat the times as rough.</p>
+</section>
+
+<section id="setup">
+  <h2>Our setup</h2>
+  <figure>
+    <svg viewBox="0 0 760 270" role="img" aria-label="The laptop and Raspberry Pi are linked by WiFi. Each also has a LoRa radio: a Heltec v3 on the laptop and a Heltec v4 on the Pi. A RAK4631 repeater can relay between the two radios.">
+      <rect class="box" x="15" y="25" width="160" height="66" rx="10"/><text class="t" x="95" y="54" text-anchor="middle">Laptop</text><text class="s" x="95" y="74" text-anchor="middle">Linux, Reticulum</text>
+      <rect class="box" x="585" y="25" width="160" height="66" rx="10"/><text class="t" x="665" y="54" text-anchor="middle">Raspberry Pi 5</text><text class="s" x="665" y="74" text-anchor="middle">Reticulum</text>
+      <path class="wifi" d="M175 58H585"/><text class="lw" x="380" y="47" text-anchor="middle">WiFi (TCP)</text>
+      <path class="wire" d="M95 91V140M665 91V140"/><text class="s" x="105" y="121">USB</text><text class="s" x="655" y="121" text-anchor="end">USB</text>
+      <rect class="box" x="15" y="140" width="160" height="60" rx="10"/><text class="t" x="95" y="166" text-anchor="middle">Heltec v3</text><text class="s" x="95" y="185" text-anchor="middle">RNode firmware</text>
+      <rect class="box" x="585" y="140" width="160" height="60" rx="10"/><text class="t" x="665" y="166" text-anchor="middle">Heltec v4</text><text class="s" x="665" y="185" text-anchor="middle">RNode firmware</text>
+      <path class="radio" d="M175 158H585"/><text class="lr" x="380" y="147" text-anchor="middle">LoRa, 915 MHz</text>
+      <rect class="rep" x="290" y="196" width="180" height="60" rx="10"/><text class="t" x="380" y="222" text-anchor="middle">RAK4631 repeater</text><text class="s" x="380" y="241" text-anchor="middle">microReticulum firmware</text>
+      <path class="radio" d="M175 184L290 226M585 184L470 226"/>
+    </svg>
+    <figcaption>The programs that send files and messages don't change when the link does. Reticulum picks the route.</figcaption>
+  </figure>
+  <h3>What you need</h3>
+  <ul>
+    <li>Two computers. Any mix of Raspberry Pi, laptop or PC works.</li>
+    <li>For LoRa, one supported board per computer, each with an antenna for the right band.</li>
+    <li>For a repeater, one more board plus a USB battery or charger. It doesn't need a computer once it's set up.</li>
+    <li>USB cables that carry data. Some only charge.</li>
+  </ul>
+  <div class="note warn"><p><strong>Attach the LoRa antenna before powering a board.</strong> Transmitting without one can damage the radio. All boards must be for the same band. We use 915 MHz, which suits the US; check what's allowed where you are.</p></div>
+</section>
+
+<section id="install">
+  <h2>1. Install Reticulum</h2>
+  <p>Do this on both computers. The <code>rns</code> package includes everything needed for file transfer and for flashing radios. We use it on Raspberry Pi OS (Debian 13) and a Linux laptop, both of which already had it installed, so we haven't run these exact steps on a fresh machine. The macOS and Windows steps are untested.</p>
+  <div class="note"><p><strong>Just trying it out?</strong> <a href="https://github.com/edgecollective/reticulum-experiments/blob/main/INSTALL.md">INSTALL.md</a> keeps everything in one folder, explains how it interacts with your system, and shows how to remove it. It's also written for AI agents: point yours at that file.</p></div>
+  <p><strong>Use version 1.2.4 on both computers for now.</strong> When we tried 1.6.2, the newest release, between two instances on one computer, file transfers couldn't find a route unless <code>enable_transport</code> was set to <code>Yes</code> on both. The same test passed with 1.2.4. Don't mix the two: 1.6.2 drops announcements and route requests from older versions, <a href="https://github.com/markqvist/Reticulum/blob/master/Changelog.md">by design</a>.</p>
+
+  <h3>Raspberry Pi, or a Debian or Ubuntu PC</h3>
+<div class="cmd"><pre><code>sudo apt update
+sudo apt install -y pipx git
+pipx ensurepath
+pipx install rns==1.2.4
+sudo usermod -aG dialout $USER</code></pre></div>
+  <p>The last line lets you use USB radios without <code>sudo</code>. Log out and back in (or reboot) for it and the new command path to take effect.</p>
+
+  <h3>macOS</h3>
+  <p>With <a href="https://brew.sh/">Homebrew</a> installed:</p>
+<div class="cmd"><pre><code>brew install pipx git
+pipx ensurepath
+pipx install rns==1.2.4</code></pre></div>
+
+  <h3>Windows</h3>
+  <p>Install <a href="https://www.python.org/downloads/">Python 3</a>, then in PowerShell:</p>
+<div class="cmd"><pre><code>py -m pip install --user pipx
+py -m pipx ensurepath
+py -m pipx install rns==1.2.4</code></pre></div>
+  <p>Open a new PowerShell window afterwards. Radios appear as ports like <code>COM5</code>, listed in Device Manager.</p>
+
+  <h3>Create the config file</h3>
+  <p>Start Reticulum once, wait a few seconds, then stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>:</p>
+<div class="cmd"><pre><code>rnsd</code></pre></div>
+  <p>That creates <code>~/.reticulum/config</code>, which you'll edit in step 3. On Windows it's in <code>.reticulum</code> in your user folder.</p>
+
+  <h3 id="service">Keep it running (Linux and Pi)</h3>
+  <p>This starts Reticulum in the background now and at every boot:</p>
+<div class="cmd"><pre><code>mkdir -p ~/.config/systemd/user
+cat &gt; ~/.config/systemd/user/reticulum.service &lt;&lt;'EOF'
+[Unit]
+Description=Reticulum Network Stack daemon
+
+[Service]
+ExecStart=%h/.local/bin/rnsd
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now reticulum.service
+sudo loginctl enable-linger $USER</code></pre></div>
+  <p>After any config change, run <code>systemctl --user restart reticulum.service</code>. On macOS or Windows, leave <code>rnsd</code> open in a terminal instead.</p>
+</section>
+
+<section id="remove">
+  <h2>Removing it</h2>
+  <p>To undo the steps above on Linux or a Pi:</p>
+<div class="cmd"><pre><code>systemctl --user disable --now reticulum.service
+rm ~/.config/systemd/user/reticulum.service
+systemctl --user daemon-reload
+pipx uninstall rns</code></pre></div>
+  <p>Your settings and private keys stay in <code>~/.reticulum</code>, and flashing files in <code>~/.config/rnodeconf</code>. Delete those folders too if you're sure you won't need them; the keys can't be recovered.</p>
+</section>
+
+<section id="firmware">
+  <h2>2. Flash the radios</h2>
+  <p>There are two kinds of firmware, depending on the board's job:</p>
+  <div class="table"><table>
+    <thead><tr><th>Job</th><th>Firmware</th><th>Boards we used</th></tr></thead>
+    <tbody>
+      <tr><td>Radio for a computer</td><td><a href="https://github.com/markqvist/RNode_Firmware">RNode firmware</a> 1.86, from Reticulum's author</td><td>Heltec LoRa32 v3 and v4</td></tr>
+      <tr><td>Standalone repeater</td><td><a href="https://github.com/attermann/microReticulum_Firmware">microReticulum firmware</a> 1.86, third-party</td><td>RAK4631</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><p><strong>Flashing replaces what's on the board,</strong> including Meshtastic or MeshCore settings and keys. Export anything you want first.</p></div>
+
+  <h3>Find the board's port</h3>
+  <p>On Linux, this lists each board under a name that stays the same between reboots:</p>
+<div class="cmd"><pre><code>ls -l /dev/serial/by-id/</code></pre></div>
+  <p>For flashing, use the short name it points to, such as <code>/dev/ttyUSB0</code> or <code>/dev/ttyACM0</code>. Our v3 was <code>ttyUSB0</code>; the v4 and RAK4631 were <code>ttyACM0</code>.</p>
+
+  <h3>Heltec v3 or v4 as a computer's radio</h3>
+<div class="cmd"><pre><code>rnodeconf /dev/ttyUSB0 --autoinstall</code></pre></div>
+  <p>Choose your board from the list, then its band (915 MHz for us), and confirm with <code>y</code>. It takes a minute or two. Then check it:</p>
+<div class="cmd"><pre><code>rnodeconf /dev/ttyUSB0 --info</code></pre></div>
+  <p>You should see the board name, firmware version and <code>Device signature validated</code>.</p>
+  <h4>If a Heltec v4 won't start flashing</h4>
+  <p>Hold <strong>BOOT</strong>, tap <strong>RST</strong>, release <strong>BOOT</strong>, and run the installer again.</p>
+  <h4>If it then says "RNode did not respond"</h4>
+  <p>The firmware is on, but the board is still in bootloader mode. Tap <strong>RST</strong>. The screen should say its config is missing, so write that without reflashing:</p>
+<div class="cmd"><pre><code>rnodeconf /dev/ttyACM0 --rom --platform ESP32 --product c3 --model c8 --hwrev 1
+FW=~/.config/rnodeconf/update/1.86/rnode_firmware_heltec32v4pa.bin
+rnodeconf /dev/ttyACM0 --firmware-hash $(tail -c 32 $FW | od -An -tx1 | tr -d ' \n')</code></pre></div>
+  <p>Those codes are for the 868/915/923 MHz Heltec v4 only.</p>
+
+  <h3>RAK4631 as a repeater</h3>
+  <p>Connect the antenna to the <strong>LoRa</strong> connector, not the Bluetooth one beside it. You need the high-band version (RAK4631-H) for 915 MHz.</p>
+  <ol class="steps">
+    <li>Install the flashing tool this chip needs:
+<div class="cmd"><pre><code>pipx install adafruit-nrfutil</code></pre></div></li>
+    <li>Flash it. Choose <strong>RAK4631</strong>, then 915 MHz, then <code>y</code>. This takes about three minutes:
+<div class="cmd"><pre><code>rnodeconf /dev/ttyACM0 --autoinstall --fw-url https://github.com/attermann/microReticulum_Firmware/releases/</code></pre></div></li>
+    <li>Turn on repeater ("transport") mode, with the same radio settings as your other boards:
+<div class="cmd"><pre><code>rnodeconf /dev/ttyACM0 --tnc --freq 915000000 --bw 125000 --sf 8 --cr 5 --txp 7</code></pre></div></li>
+    <li><strong>Restart it once more:</strong> unplug it, or press reset. On its first start ours couldn't save any routes and didn't repeat. One restart fixed it.</li>
+  </ol>
+  <p>It remembers these settings, so from now on it only needs power.</p>
+</section>
+
+<section id="connect">
+  <h2>3. Connect the computers</h2>
+  <p>Add these to the end of <code>~/.reticulum/config</code>, under <code>[interfaces]</code>, then restart Reticulum. You can use either link or both.</p>
+
+  <h3>Over WiFi or Ethernet</h3>
+  <p>On the first computer:</p>
+<div class="cmd"><pre><code>  [[TCP Server]]
+    type = TCPServerInterface
+    enabled = Yes
+    listen_ip = 0.0.0.0
+    listen_port = 4242</code></pre></div>
+  <p>On the second, using the first computer's local address (<code>hostname -I</code> shows it on Linux):</p>
+<div class="cmd"><pre><code>  [[TCP Client]]
+    type = TCPClientInterface
+    enabled = Yes
+    target_host = 192.168.1.50
+    target_port = 4242</code></pre></div>
+  <p>If the first computer has a firewall, allow TCP port 4242.</p>
+
+  <h3>Over LoRa</h3>
+  <p>On each computer with a radio. Set <code>port</code> to your board's <code>/dev/serial/by-id/…</code> name, or its <code>COM</code> port on Windows:</p>
+<div class="cmd"><pre><code>  [[LoRa RNode]]
+    type = RNodeInterface
+    enabled = Yes
+    port = /dev/serial/by-id/YOUR-BOARD
+    frequency = 915000000
+    bandwidth = 125000
+    txpower = 7
+    spreadingfactor = 8
+    codingrate = 5</code></pre></div>
+  <p><strong>Frequency, bandwidth and spreading factor must match on every radio, repeater included.</strong> Keep the coding rate the same too. Only <code>port</code> and <code>txpower</code> should differ.</p>
+</section>
+
+<section id="check">
+  <h2>4. Check that it works</h2>
+<div class="cmd"><pre><code>rnstatus</code></pre></div>
+  <p>Each link should say <code>Status: Up</code>.</p>
+
+  <h3>Send a file</h3>
+  <ol class="steps">
+    <li>On the sender, print its identity:
+<div class="cmd"><pre><code>rncp -p</code></pre></div></li>
+    <li>On the receiver, accept files from that sender only. Note the address after "listening on":
+<div class="cmd"><pre><code>mkdir -p ~/received
+rncp -l -v -a SENDER_IDENTITY -s ~/received</code></pre></div></li>
+    <li>On the sender, send something small:
+<div class="cmd"><pre><code>echo "hello over Reticulum" &gt; hello.txt
+rncp hello.txt RECEIVER_ADDRESS</code></pre></div></li>
+  </ol>
+
+  <h3>Make sure it's really using LoRa</h3>
+  <p>With WiFi and LoRa both on, Reticulum may use WiFi without telling you. For a radio test, set <code>enabled = No</code> on every other link on one of the computers and restart it. Then look at the route:</p>
+<div class="cmd"><pre><code>rnpath -t</code></pre></div>
+  <p>The address you're sending to should say <code>RNodeInterface</code>.</p>
+</section>
+
+<section id="field">
+  <h2>Repeater field test</h2>
+  <p><strong>Question:</strong> can the repeater connect the laptop and the Pi when they're too far apart to hear each other?</p>
+  <figure>
+    <svg viewBox="0 0 760 215" role="img" aria-label="The Pi stays at home and the laptop moves out of its range. The direct path between them fails, while the repeater placed between them relays in two hops.">
+      <path class="cut" d="M120 62C250 5 510 5 640 62"/><text class="s" x="380" y="35" text-anchor="middle">direct: out of range</text>
+      <rect class="box" x="15" y="70" width="170" height="82" rx="10"/><text class="t" x="100" y="101" text-anchor="middle">Pi + Heltec v4</text><text class="s" x="100" y="121" text-anchor="middle">stays at home</text><text class="s" x="100" y="138" text-anchor="middle">confirms pings</text>
+      <rect class="rep" x="295" y="70" width="170" height="82" rx="10"/><text class="t" x="380" y="101" text-anchor="middle">RAK4631 repeater</text><text class="s" x="380" y="121" text-anchor="middle">in between, up high</text><text class="s" x="380" y="138" text-anchor="middle">on a USB battery</text>
+      <rect class="box" x="575" y="70" width="170" height="82" rx="10"/><text class="t" x="660" y="101" text-anchor="middle">Laptop + Heltec v3</text><text class="s" x="660" y="121" text-anchor="middle">walks away</text><text class="s" x="660" y="138" text-anchor="middle">sends pings</text>
+      <path class="radio" d="M185 111H295M465 111H575"/>
+      <text class="lr" x="240" y="180" text-anchor="middle">hop 2</text><text class="lr" x="520" y="180" text-anchor="middle">hop 1</text>
+    </svg>
+    <figcaption>Success looks like this: pings fail with the repeater off, then return at 2 hops with it on, in the same spot.</figcaption>
+  </figure>
+
+  <h3>Before leaving</h3>
+  <ol class="steps">
+    <li>Get the test script on both computers:
+<div class="cmd"><pre><code>git clone https://github.com/edgecollective/reticulum-experiments.git
+cd reticulum-experiments</code></pre></div>
+      If you already have it, run <code>git pull</code> instead.</li>
+    <li>On the Pi, start the end that answers. Run it inside <code>tmux</code> so it keeps going after you disconnect, and note the address it prints:
+<div class="cmd"><pre><code>~/.local/share/pipx/venvs/rns/bin/python scripts/range_test.py respond</code></pre></div></li>
+    <li>Switch the laptop to LoRa only. On our laptop a LoRa-only config is already saved:
+<div class="cmd"><pre><code>cp ~/.reticulum/config ~/.reticulum/config.all-links
+cp ~/.reticulum/config.lora-only ~/.reticulum/config
+systemctl --user restart reticulum.service</code></pre></div></li>
+    <li>Start the laptop end, with the repeater <strong>off</strong>:
+<div class="cmd"><pre><code>~/.local/share/pipx/venvs/rns/bin/python scripts/range_test.py walk PI_ADDRESS</code></pre></div>
+      It pings every 20 seconds. You should see <code>ok</code> and <code>hops=1</code>.</li>
+    <li>Check the repeater on its battery. Some USB batteries switch off when a device draws very little, so leave it for ten minutes and see that it's still on.</li>
+  </ol>
+
+  <h3>In the field</h3>
+  <ol class="steps">
+    <li><strong>Find the edge.</strong> With the repeater off, walk away from the Pi. Type where you are and press Enter to add a note to the log. Keep going until several pings in a row fail.</li>
+    <li><strong>Confirm it's really out of range.</strong> Stay there for at least five failed pings.</li>
+    <li><strong>Switch on the repeater</strong> roughly halfway, as high and clear as you can. A helper makes this much easier. Give it a few minutes, because the Pi announces itself every two minutes and the repeater has to hear that.</li>
+    <li><strong>Go back to the same spot.</strong> Look for <code>ok</code> with <code>hops=2</code>. That's the result we want.</li>
+    <li><strong>Switch the repeater off again.</strong> Pings should stop. This rules out the direct link having simply improved.</li>
+    <li><strong>Try the real thing.</strong> With the repeater back on, send a file. For this you need <code>rncp -l</code> already running on the Pi, as in <a href="#check">step 4</a>.</li>
+  </ol>
+
+  <h3>What to record</h3>
+  <p>The script saves the time, result, round-trip time, hops and signal strength to a CSV file. Fill in the rest by hand:</p>
+  <div class="table"><table>
+    <thead><tr><th>Position</th><th>Repeater</th><th>Distance to Pi</th><th>Pings ok</th><th>Hops</th></tr></thead>
+    <tbody>
+      <tr><td>Beside the Pi</td><td>Off</td><td></td><td></td><td>expect 1</td></tr>
+      <tr><td>Last good spot</td><td>Off</td><td></td><td></td><td>expect 1</td></tr>
+      <tr><td>Out of range</td><td>Off</td><td></td><td>expect 0</td><td>none</td></tr>
+      <tr><td>Same spot</td><td>On</td><td></td><td></td><td>expect 2</td></tr>
+      <tr><td>Same spot</td><td>Off</td><td></td><td>expect 0</td><td>none</td></tr>
+    </tbody>
+  </table></div>
+  <p>Low power (7 dBm) helps here, because you won't have to walk as far to lose the signal. Keep it the same throughout.</p>
+
+  <h3>Afterwards</h3>
+  <p>Put the laptop's WiFi link back:</p>
+<div class="cmd"><pre><code>cp ~/.reticulum/config.all-links ~/.reticulum/config
+systemctl --user restart reticulum.service</code></pre></div>
+</section>
+
+<section id="hops">
+  <h2>Adding more hops</h2>
+  <p>Yes, you can add more repeaters. Flash each one the same way with the same radio settings, and place it where it can hear its neighbours. There's no route to configure: repeaters learn from the announcements they hear. Reticulum allows up to 128 hops.</p>
+  <p>The practical limit is airtime. Every radio here shares one channel, so each hop repeats the whole transmission and only one nearby radio can talk at a time.</p>
+  <ul>
+    <li><strong>Each hop slows things down.</strong> Roughly, two hops halve the usable speed and three cut it to a third. Announcements get repeated too.</li>
+    <li><strong>Use a few well-placed repeaters.</strong> One on a hill or roof beats several at ground level.</li>
+    <li><strong>Other links can be hops too.</strong> A Pi with <code>enable_transport = Yes</code> can join a LoRa area to WiFi or the internet.</li>
+  </ul>
+  <p>To test it, put a second repeater beyond the first and look for <code>hops=3</code>.</p>
+</section>
+
+<section id="distance">
+  <h2>Does distance affect speed?</h2>
+  <p>Not directly. The radio's data rate is fixed by its settings and doesn't adapt, so a packet takes as long to send across a field as across a desk. As the signal weakens, more packets are lost and sent again, so <strong>transfers slow down near the edge of range, then stop</strong>.</p>
+  <p>You can trade speed for range with the spreading factor (SF). Each step up nearly halves the speed and lets the radio pick up a signal about 2.5 dB weaker:</p>
+  <div class="table"><table>
+    <thead><tr><th>SF</th><th>Data rate</th><th>10 KB takes at least</th><th></th></tr></thead>
+    <tbody>
+      <tr><td class="n">7</td><td class="n">5.5 kbps</td><td class="n">15 s</td><td>Fastest, shortest range</td></tr>
+      <tr><td class="n"><strong>8</strong></td><td class="n"><strong>3.1 kbps</strong></td><td class="n"><strong>26 s</strong></td><td>What we use</td></tr>
+      <tr><td class="n">9</td><td class="n">1.8 kbps</td><td class="n">46 s</td><td></td></tr>
+      <tr><td class="n">10</td><td class="n">1.0 kbps</td><td class="n">1 min 22 s</td><td></td></tr>
+      <tr><td class="n">11</td><td class="n">0.5 kbps</td><td class="n">2 min 29 s</td><td>Slow, long range</td></tr>
+    </tbody>
+  </table></div>
+  <p>Calculated for 125 kHz bandwidth and coding rate 5, one hop, ignoring overhead. Real transfers take longer. Antenna height and a clear line of sight usually matter more than any setting.</p>
+</section>
+
+<section id="phone">
+  <h2>Phone messaging</h2>
+  <p>Reticulum messaging apps share a format called LXMF, so different apps can talk to each other. We haven't tested any of these phone apps yet.</p>
+  <div class="table"><table>
+    <thead><tr><th>Phone</th><th>App</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Android</td><td><a href="https://github.com/markqvist/Sideband/releases/latest">Sideband</a></td><td>From Reticulum's author. Install the <code>.apk</code></td></tr>
+      <tr><td>Android</td><td><a href="https://play.google.com/store/apps/details?id=network.columba.app">Columba</a></td><td>Early access on Google Play</td></tr>
+      <tr><td>iPhone</td><td><a href="https://apps.apple.com/us/app/retichat/id6762225314">Retichat</a></td><td>Needs iOS 17.6. Mixed reviews</td></tr>
+      <tr><td>iPhone</td><td><a href="https://testflight.apple.com/join/AzzW4Jg6">Ratspeak</a></td><td>TestFlight beta</td></tr>
+    </tbody>
+  </table></div>
+  <p>Join the same WiFi as a computer running the TCP Server link, then add a TCP connection in the app to that computer's address, port 4242. On a computer, <a href="https://github.com/markqvist/NomadNet">NomadNet</a> (<code>pipx install nomadnet==1.0.3</code>) sends messages from the terminal and <a href="https://github.com/liamcottle/reticulum-meshchat">MeshChat</a> from a browser.</p>
+</section>
+
+<section id="todo">
+  <h2>To do</h2>
+  <ul class="todo">
+    <li><label><input type="checkbox" disabled checked> <span>File and messages over WiFi</span></label></li>
+    <li><label><input type="checkbox" disabled checked> <span>File and messages over LoRa alone</span></label></li>
+    <li><label><input type="checkbox" disabled checked> <span>Repeater relays on the desk</span></label></li>
+    <li><label><input type="checkbox" disabled> <span><a href="#field">Range and repeater field test</a></span></label></li>
+    <li><label><input type="checkbox" disabled> <span>Solder a screen to the RAK4631. The firmware expects a 128×64 SSD1306 at I²C address 0x3C, such as RAK's RAK1921</span></label></li>
+    <li><label><input type="checkbox" disabled> <span>Add a RAK15001 flash module to the RAK4631 before leaving it unattended. It has only 28 KB of storage, and <a href="https://github.com/attermann/microReticulum_Firmware/issues/109">others report it stops working after a few days</a> without the module</span></label></li>
+    <li><label><input type="checkbox" disabled> <span>Try messaging from a phone</span></label></li>
+    <li><label><input type="checkbox" disabled> <span>Add a second repeater for a 3-hop test</span></label></li>
+    <li><label><input type="checkbox" disabled> <span>Repeat the WiFi tests with the internet unplugged</span></label></li>
+  </ul>
+</section>
+
+<section id="links">
+  <h2>Software links</h2>
+  <ul>
+    <li><a href="https://reticulum.network/manual/">Reticulum manual</a>, <a href="https://github.com/markqvist/Reticulum">source</a> and <a href="https://pypi.org/project/rns/">Python package</a></li>
+    <li><a href="https://github.com/markqvist/RNode_Firmware">RNode firmware</a>, with its list of supported boards</li>
+    <li><a href="https://github.com/attermann/microReticulum_Firmware">microReticulum firmware</a> for standalone repeaters</li>
+    <li><a href="https://github.com/markqvist/LXMF">LXMF</a>, the messaging format</li>
+    <li><a href="https://pipx.pypa.io/">pipx</a>, the Python app installer</li>
+    <li><a href="https://github.com/edgecollective/reticulum-experiments">This project's scripts and notes</a></li>
+  </ul>
+  <p>We ran rns 1.2.4 on the laptop and 1.2.2 on the Pi.</p>
+</section>
+
+</main>
+</div>
+<footer>Last updated 26 December 2026.</footer>
+</div>
+<script>
+document.querySelectorAll('.cmd').forEach(function(box){
+  if(!navigator.clipboard) return;
+  var b=document.createElement('button'); b.type='button'; b.textContent='Copy';
+  b.addEventListener('click',function(){
+    navigator.clipboard.writeText(box.querySelector('code').textContent).then(function(){
+      b.textContent='Copied'; setTimeout(function(){b.textContent='Copy'},1500);
+    });
+  });
+  box.appendChild(b);
+});
+</script>
+</body>
+</html>
