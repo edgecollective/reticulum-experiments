@@ -14,9 +14,14 @@ whichever link is underneath.
 | 2026-12-26 | Send a 106-byte text file, laptop → Pi | TCP over local WiFi | Worked, 1.0 s, checksums match |
 | 2026-12-26 | Send a message, laptop → Pi | TCP over local WiFi | Delivered in 0.1 s, signature valid |
 | 2026-12-26 | Send a message, Pi → laptop | TCP over local WiFi | Delivered in 0.9 s, signature valid |
+| 2026-12-26 | Send the same file, laptop → Pi | **LoRa only** | Worked, 5.3 s, checksums match |
+| 2026-12-26 | Send the same file, Pi → laptop | **LoRa only** | Worked, 6.2 s, checksums match |
+| 2026-12-26 | Send a message, laptop → Pi | **LoRa only** | Delivered in 2.9 s, signature valid |
+| 2026-12-26 | Send a message, Pi → laptop | **LoRa only** | Delivered in 3.4 s, signature valid |
 
-These are single runs, so treat the times as rough. The router was still online,
-so running with the internet unplugged has not been tested yet.
+These are single runs, so treat the times as rough. For the LoRa runs, every
+other Reticulum link was disabled on both machines. The radios were close
+together, so range has not been tested.
 See [PLAN.md](PLAN.md) for what comes next.
 
 ## Current setup
@@ -30,7 +35,20 @@ flowchart LR
         PR["rnsd<br/>TCP client"] --> PA["rncp, NomadNet"]
     end
     LR <-->|"TCP over local WiFi"| PR
+    LR --- H3["Heltec v3<br/>RNode"]
+    H3 <-->|"LoRa, 915 MHz"| H4["Heltec v4<br/>RNode"]
+    H4 --- PR
 ```
+
+| LoRa setting | Value |
+|---|---|
+| Frequency | 915 MHz |
+| Bandwidth | 125 kHz |
+| Spreading factor | 8 |
+| Coding rate | 5 (4/5) |
+| Transmit power | 7 dBm |
+| Resulting data rate | 3.12 kbps |
+| RNode firmware | 1.86 on both boards |
 
 - `rnsd` runs in the background on both machines and owns the network links.
   Other Reticulum programs connect through it.
@@ -59,9 +77,11 @@ sequenceDiagram
 flowchart LR
     Phone["Phone<br/>Sideband or similar"] -.->|WiFi| Laptop
     Laptop <-->|"WiFi (working)"| Pi["Raspberry Pi"]
-    Laptop -.- R1["RNode"]
-    R1 -.->|"LoRa radio"| R2["RNode"]
-    R2 -.- Pi
+    Laptop --- R1["RNode<br/>Heltec v3"]
+    R1 <-->|"LoRa (working)"| R2["RNode<br/>Heltec v4"]
+    R2 --- Pi
+    R1 -.-> Rep["Repeater<br/>RAK4631"]
+    Rep -.-> R2
 ```
 
 Solid lines work today. Dotted lines are planned.
@@ -91,6 +111,36 @@ On the second:
       target_port = 4242
 
 Restart `rnsd` on both and check the link with `rnstatus`.
+
+### Add a LoRa radio
+
+Attach the antenna before powering the board. Flashing replaces whatever
+firmware is on it. This asks for the board type and band:
+
+    rnodeconf <serial port> --autoinstall
+
+Then add this under `[interfaces]` on each computer and restart `rnsd`. Every
+setting except `port` and `txpower` must match on both ends. Choose a frequency
+and power that are legal where you are; 915 MHz suits the US.
+
+    [[LoRa RNode]]
+      type = RNodeInterface
+      enabled = Yes
+      port = /dev/serial/by-id/<your board>
+      frequency = 915000000
+      bandwidth = 125000
+      txpower = 7
+      spreadingfactor = 8
+      codingrate = 5
+
+To be sure a test really uses LoRa, set `enabled = No` on the other interfaces
+at both ends, and check the route with `rnpath -t`.
+
+If a Heltec v4 had to be put in bootloader mode by hand, `--autoinstall` can stop
+with "RNode did not respond". Press RST, then set it up without reflashing:
+
+    rnodeconf <port> --rom --platform ESP32 --product c3 --model c8 --hwrev 1
+    rnodeconf <port> --firmware-hash <last 32 bytes of the firmware .bin, in hex>
 
 | Software | What it is for |
 |---|---|

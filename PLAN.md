@@ -23,12 +23,14 @@ only the Reticulum interface underneath changes.
 | 1 | TCP over LAN | no | yes | **done**: 106 bytes in 1.0 s, checksums match |
 | 2 | Same, with the router's internet uplink unplugged | no | yes | to do |
 | 3 | AutoInterface over WiFi/Ethernet (IPv6 link-local) | no | not with a direct cable | probably blocked by ufw |
-| 4 | LoRa via two RNodes | no | no | waiting on hardware |
+| 4 | LoRa via two RNodes (Heltec v3 and v4) | no | no | **done** at close range: file both ways, checksums match |
 | 5 | Bluetooth PAN between the machines | no | no | optional |
 | 6 | TCP across the real internet (different networks) | yes | yes | optional |
 | 7 | LXMF messages, laptop and Pi, over LAN TCP | no | yes | **done**: both directions, signatures valid |
 | 8 | LXMF messages, phone and laptop | no | yes | waiting on phone app |
-| 9 | LXMF messages over LoRa | no | no | after 4 |
+| 9 | LXMF messages over LoRa | no | no | **done** at close range: both directions |
+| 10 | LoRa range test: move one end away, vary SF and power | no | no | to do |
+| 11 | LoRa through a repeater, ends out of direct range | no | no | to do, see below |
 
 For each run, record: link, file size, elapsed time, checksum match, and
 (for LoRa) frequency, bandwidth, SF, CR, TX power, distance.
@@ -44,6 +46,19 @@ frequency, bandwidth, SF and CR. Attach antennas before powering on.
 `rnodeconf --autoinstall` flashes supported boards, which replaces the
 firmware already on them (Meshtastic, MeshCore, ...).
 Start with small files: LoRa runs at roughly 1-20 kbps depending on settings.
+
+### Repeater
+An RNode alone is only a radio. A repeater ("transport node") also needs
+Reticulum running behind it: either a small computer with
+`enable_transport = Yes`, or a board running the third-party
+[microReticulum firmware](https://github.com/attermann/microReticulum_Firmware)
+in transport mode.
+
+- RAK4631: first choice. It has a prebuilt release and suits battery or solar.
+- Spare Heltec: usable if it is a v3 or v4, with higher power draw.
+- Heltec T096: not listed by the official RNode firmware or microReticulum.
+
+Radio settings must match the other nodes. `rnpath -t` should show an extra hop.
 
 ### Bluetooth
 Reticulum has no native computer-to-computer Bluetooth interface. It can:
